@@ -1,0 +1,1 @@
+# Keeps the data directory present in git while *.db and cache/ are ignored.
