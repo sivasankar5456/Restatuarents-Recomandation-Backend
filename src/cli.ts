@@ -1,3 +1,6 @@
+/**
+ * CLI Entry — Run recommendations in-process (SQLite direct) or against a running server (`--api-url`).
+ */
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -39,6 +42,7 @@ Options:
   -h, --help                 Show help
 `.trim();
 
+/** [1] Validate numeric CLI flags like `--min-rating` and `--top-k`. */
 function parseNumericFlag(value: string | undefined, flagName: string): number | undefined {
   if (value === undefined) return undefined;
   const num = Number(value);
@@ -49,7 +53,7 @@ function parseNumericFlag(value: string | undefined, flagName: string): number |
 }
 
 /**
- * Parses and validates CLI flags into a RecommendationRequest + execution options.
+ * [2] Parses and validates CLI flags into a RecommendationRequest + execution options.
  */
 export function parseCliArgs(argv: readonly string[]): ParsedCliOptions {
   const { values } = parseArgs({
@@ -102,7 +106,7 @@ export function parseCliArgs(argv: readonly string[]): ParsedCliOptions {
 }
 
 /**
- * Formats recommendation results for readable terminal output.
+ * [3] Formats recommendation results for readable terminal output.
  */
 export function formatCliOutput(response: RecommendationApiResponse): string {
   const lines: string[] = [];
@@ -155,6 +159,7 @@ export function formatCliOutput(response: RecommendationApiResponse): string {
   return lines.join("\n");
 }
 
+/** [4] Call `POST /api/v1/recommendations` when `--api-url` is provided. */
 async function fetchFromApi(
   apiUrl: string,
   request: RecommendationRequest,
@@ -176,7 +181,7 @@ async function fetchFromApi(
 }
 
 /**
- * Executes the CLI in either HTTP API mode (--api-url) or direct in-process mode.
+ * [5] Executes the CLI in either HTTP API mode (--api-url) or direct in-process mode.
  */
 export async function runCli(
   argv: readonly string[],

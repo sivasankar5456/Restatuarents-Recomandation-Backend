@@ -1,3 +1,6 @@
+/**
+ * Server Step 3 — Express REST endpoints: /health, /metrics, /api/v1/metadata, /api/v1/recommendations.
+ */
 import { Router, type NextFunction, type Request, type Response } from "express";
 import type { RestaurantRepository } from "../db/repository.js";
 import type { RecommenderService } from "../engine/recommender.js";
@@ -12,6 +15,7 @@ export interface ApiRouterDependencies {
   rateLimit?: RateLimitOptions;
 }
 
+/** [1] Return 503 if SQLite database hasn't been built yet (`npm run build:db`). */
 function unavailableCatalogResponse(res: Response): void {
   res.status(503).json({
     error: "Service Unavailable",
@@ -21,12 +25,13 @@ function unavailableCatalogResponse(res: Response): void {
 }
 
 /**
- * Creates the Express API router exposing /health, /metrics, /api/v1/metadata, and /api/v1/recommendations.
+ * [2] Creates the Express API router exposing /health, /metrics, /api/v1/metadata, and /api/v1/recommendations.
  */
 export function createApiRouter(deps: ApiRouterDependencies): Router {
   const router = Router();
   const recommendationLimiter = createRecommendationRateLimiter(deps.rateLimit);
 
+  /** [2.1] GET /health — DB readiness & ingested restaurant count. */
   router.get("/health", (_req: Request, res: Response) => {
     const repository = deps.getRepository();
     if (!repository) {
@@ -54,6 +59,7 @@ export function createApiRouter(deps: ApiRouterDependencies): Router {
     }
   });
 
+  /** [2.2] GET /metrics — In-memory latency, cache hit rate, and Groq token totals. */
   router.get("/metrics", (_req: Request, res: Response) => {
     const metrics = deps.getMetrics?.();
     if (!metrics) {
@@ -63,6 +69,7 @@ export function createApiRouter(deps: ApiRouterDependencies): Router {
     res.status(200).json(metrics.getSnapshot());
   });
 
+  /** [2.3] GET /api/v1/metadata — Locations, zones, cuisines, and budget tiers for UI dropdowns. */
   router.get("/api/v1/metadata", (_req: Request, res: Response, next: NextFunction) => {
     const repository = deps.getRepository();
     if (!repository) {
@@ -78,6 +85,7 @@ export function createApiRouter(deps: ApiRouterDependencies): Router {
     }
   });
 
+  /** [2.4] POST /api/v1/recommendations — Validate request with Zod and run recommendation pipeline. */
   router.post(
     "/api/v1/recommendations",
     recommendationLimiter,

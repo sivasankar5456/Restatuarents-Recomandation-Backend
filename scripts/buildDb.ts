@@ -1,6 +1,11 @@
+/**
+ * ETL Step 0 — CLI entry point for `npm run build:db`.
+ * Triggers offline Hugging Face CSV ingestion into the local SQLite database.
+ */
 import { loadConfig, resolveBackendPath } from "../src/config.js";
 import { ingestDataset } from "../src/etl/ingest.js";
 
+/** [1] Load config, run dataset ingestion, and print raw vs. deduplicated row counts. */
 async function main(): Promise<void> {
   const startedAt = Date.now();
   const forceDownload = process.argv.includes("--force");

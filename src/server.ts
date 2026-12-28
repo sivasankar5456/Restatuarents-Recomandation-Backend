@@ -1,3 +1,6 @@
+/**
+ * Server Step 1 (Entry) — Open SQLite read-only, create services, start HTTP server, handle shutdown.
+ */
 import fs from "node:fs";
 import type Database from "better-sqlite3";
 import { createApp } from "./app.js";
@@ -7,6 +10,7 @@ import { openDatabase } from "./db/schema.js";
 import { RecommenderService } from "./engine/recommender.js";
 import { createDefaultLogger, MetricsTracker } from "./engine/telemetry.js";
 
+/** [1] Open SQLite catalog read-only and verify `restaurants` table exists (else degraded mode). */
 function initializeCatalogServices(dbPath: string): {
   db: Database.Database | null;
   repository: RestaurantRepository | null;
@@ -33,6 +37,7 @@ function initializeCatalogServices(dbPath: string): {
   }
 }
 
+/** [2] Boot config, logger, metrics, RecommenderService, Express app, and SIGINT/SIGTERM hooks. */
 function startServer(): void {
   const config = loadConfig(process.env, { warn: (msg) => console.warn(msg) });
   const logger = createDefaultLogger(config.logLevel);

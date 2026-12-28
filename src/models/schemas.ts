@@ -1,3 +1,6 @@
+/**
+ * Core Contracts — Zod schemas for API requests, DB records, Groq JSON output, and API responses.
+ */
 import { z } from "zod";
 import { PIPELINE_CONSTANTS } from "../config.js";
 
@@ -11,6 +14,7 @@ const TrimmedStringListSchema = z
   .array(z.string())
   .transform((items) => items.map((item) => item.trim()).filter((item) => item.length > 0));
 
+/** [1] Incoming frontend search request validation & defaults. */
 export const RecommendationRequestSchema = z.object({
   location: z
     .string()
@@ -39,6 +43,7 @@ export const RecommendationRequestSchema = z.object({
 
 export type RecommendationRequest = z.infer<typeof RecommendationRequestSchema>;
 
+/** [2] Canonical cleaned restaurant row stored in SQLite. */
 export const RestaurantRecordSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -64,6 +69,7 @@ export const RestaurantRecordSchema = z.object({
 
 export type RestaurantRecord = z.infer<typeof RestaurantRecordSchema>;
 
+/** [3] Strict JSON shape Groq must return (IDs + summary + explanations). */
 export const LLMRecommendationItemSchema = z.object({
   restaurant_id: z.string().min(1),
   rank: z.number().int().min(1),
@@ -79,6 +85,7 @@ export const LLMRecommendationResponseSchema = z.object({
 export type LLMRecommendationItem = z.infer<typeof LLMRecommendationItemSchema>;
 export type LLMRecommendationResponse = z.infer<typeof LLMRecommendationResponseSchema>;
 
+/** [4] Grounded API response payload sent back to the frontend. */
 export const RecommendationItemSchema = z.object({
   rank: z.number().int().min(1),
   id: z.string().min(1),
@@ -120,6 +127,7 @@ export const RecommendationApiResponseSchema = z.object({
 
 export type RecommendationApiResponse = z.infer<typeof RecommendationApiResponseSchema>;
 
+/** [5] Metadata (/api/v1/metadata) and Health (/health) response schemas. */
 export const MetadataResponseSchema = z.object({
   locations: z.array(
     z.object({

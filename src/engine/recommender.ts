@@ -1,3 +1,6 @@
+/**
+ * Pipeline Step 1 (Orchestrator) — Cache -> DB Filter/Relax -> Pre-Score -> Prompt -> Groq -> Ground.
+ */
 import { LRUCache } from "lru-cache";
 import type { Logger } from "pino";
 import type { AppConfig } from "../config.js";
@@ -25,7 +28,7 @@ export interface RecommendOptions {
 }
 
 /**
- * Builds a canonical cache key for normalized recommendation requests.
+ * [1] Builds a canonical cache key for normalized recommendation requests.
  */
 export function buildRecommendationCacheKey(request: RecommendationRequest): string {
   const normalizedCuisines = [...request.cuisines]
@@ -46,7 +49,7 @@ export function buildRecommendationCacheKey(request: RecommendationRequest): str
 }
 
 /**
- * Orchestrates the full recommendation cascade:
+ * [2] Orchestrates the full recommendation cascade:
  * Location validation -> Filtering & Relaxation -> Pre-Scoring -> Prompt -> LLM -> Grounding & Cache.
  */
 export class RecommenderService {
@@ -71,6 +74,7 @@ export class RecommenderService {
       });
   }
 
+  /** [2.1] Execute 6-stage pipeline: cache -> repository -> preScore -> prompt -> Groq -> grounding. */
   async recommend(
     request: RecommendationRequest,
     options: RecommendOptions = {},

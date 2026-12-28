@@ -1,3 +1,6 @@
+/**
+ * Pipeline Step 3 (Pre-Scorer) — Score filtered DB candidates & pick Top 12 for the Groq prompt.
+ */
 import { PIPELINE_CONSTANTS } from "../config.js";
 import type { RecommendationRequest, RestaurantRecord } from "../models/schemas.js";
 
@@ -37,6 +40,7 @@ const PREFERENCE_SIGNAL_RULES: readonly PreferenceSignalRule[] = [
   },
 ];
 
+/** [1] Score exact (1.0) vs. partial (0.7) cuisine matches against the restaurant's cuisines. */
 function computeCuisineMatchScore(
   venueCuisines: readonly string[],
   requestedCuisines: readonly string[],
@@ -60,6 +64,7 @@ function computeCuisineMatchScore(
   return { matchedCount, weightedMatch };
 }
 
+/** [2] Boost venues matching qualitative cues (family, quick, romantic) and dish/review tokens. */
 function computeQualitativeBoost(record: RestaurantRecord, rawPreferences: string): number {
   const prefsLower = rawPreferences.trim().toLowerCase();
   if (!prefsLower) return 0;
@@ -98,7 +103,7 @@ function computeQualitativeBoost(record: RestaurantRecord, rawPreferences: strin
 }
 
 /**
- * Deterministically ranks filtered candidates and selects the top M (default 18)
+ * [3] Deterministically ranks filtered candidates and selects the top M (configured as 12)
  * for prompt context injection, balancing Bayesian rating, cuisine match, and FTS5 hits.
  */
 export function preScoreCandidates(

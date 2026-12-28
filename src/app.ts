@@ -1,3 +1,6 @@
+/**
+ * Server Step 2 — Configure Express middleware order: request ID -> Helmet -> CORS -> 16kb JSON -> routes -> errors.
+ */
 import express, { type Express, type Request, type Response } from "express";
 import helmet from "helmet";
 import type { Logger } from "pino";
@@ -17,6 +20,7 @@ export interface CreateAppOptions extends ApiRouterDependencies {
  * Configures the Express application with security headers, CORS allowlisting,
  * 16kb payload cap, request ID correlation, per-IP rate limiting, and safe error handling.
  */
+/** [1] Build and wire the Express application instance. */
 export function createApp(options: CreateAppOptions): Express {
   const app = express();
   const allowedOrigin = options.corsOrigin ?? "http://localhost:5173";

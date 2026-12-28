@@ -1,3 +1,6 @@
+/**
+ * Pipeline Step 4 (Prompt) — Compact Top 12 candidates and build Groq system + user prompts.
+ */
 import type { RecommendationRequest, RestaurantRecord } from "../models/schemas.js";
 
 export interface PromptCandidate {
@@ -27,14 +30,14 @@ export interface BuiltRecommendationPrompt {
 const MAX_PROMPT_REVIEW_CHARS = 140;
 
 /**
- * Rough token count estimator (~4 chars per token) for prompt budget verification.
+ * [1] Rough token count estimator (~4 chars per token) for prompt budget verification.
  */
 export function estimatePromptTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
 
 /**
- * Projects a canonical RestaurantRecord into a compact, token-budgeted payload for LLM context.
+ * [2] Projects a canonical RestaurantRecord into a compact, token-budgeted payload for LLM context.
  */
 export function serializeCandidateForPrompt(record: RestaurantRecord): PromptCandidate {
   const highlights = record.review_highlights
@@ -62,7 +65,7 @@ export function serializeCandidateForPrompt(record: RestaurantRecord): PromptCan
 }
 
 /**
- * Constructs grounded system and user prompts for Groq JSON recommendation generation.
+ * [3] Constructs grounded system and user prompts for Groq JSON recommendation generation.
  */
 export function buildRecommendationPrompt(input: {
   request: RecommendationRequest;

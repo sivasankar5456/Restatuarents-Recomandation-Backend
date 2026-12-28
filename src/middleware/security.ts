@@ -1,3 +1,6 @@
+/**
+ * Server Step 2a — Security middleware: request IDs, CORS allowlist, per-IP rate limiter, safe errors.
+ */
 import crypto from "node:crypto";
 import cors from "cors";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
@@ -5,6 +8,7 @@ import { rateLimit } from "express-rate-limit";
 import type { Logger } from "pino";
 import type { MetricsTracker } from "../engine/telemetry.js";
 
+/** [1] Custom 403 error thrown when an HTTP Origin is outside `CORS_ORIGIN`. */
 export class CorsForbiddenError extends Error {
   readonly status = 403;
 
@@ -20,7 +24,7 @@ export interface RateLimitOptions {
 }
 
 /**
- * Attaches a sanitized x-request-id (or generates a UUID) to every request/response.
+ * [2] Attaches a sanitized x-request-id (or generates a UUID) to every request/response.
  */
 export function requestIdMiddleware(req: Request, res: Response, next: NextFunction): void {
   const incoming = req.header("x-request-id");
@@ -34,7 +38,7 @@ export function requestIdMiddleware(req: Request, res: Response, next: NextFunct
 }
 
 /**
- * Enforces strict origin allowlisting from CORS_ORIGIN while permitting non-browser calls without Origin.
+ * [3] Enforces strict origin allowlisting from CORS_ORIGIN while permitting non-browser calls without Origin.
  */
 export function createCorsMiddleware(corsOrigin: string): RequestHandler {
   const allowedOrigins = new Set(
@@ -64,7 +68,7 @@ export function createCorsMiddleware(corsOrigin: string): RequestHandler {
 }
 
 /**
- * Protects LLM-backed recommendation endpoints with per-IP rate limiting and Retry-After headers.
+ * [4] Protects LLM-backed recommendation endpoints with per-IP rate limiting and Retry-After headers.
  */
 export function createRecommendationRateLimiter(options: RateLimitOptions = {}): RequestHandler {
   return rateLimit({
@@ -82,7 +86,7 @@ export function createRecommendationRateLimiter(options: RateLimitOptions = {}):
 }
 
 /**
- * Sanitizes error responses so stack traces, SQL details, and secrets never leak to HTTP clients.
+ * [5] Sanitizes error responses so stack traces, SQL details, and secrets never leak to HTTP clients.
  */
 export function createErrorMiddleware(deps: {
   logger?: Logger;

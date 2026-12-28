@@ -1,3 +1,6 @@
+/**
+ * ETL Step 1 — Fetch & cache the Zomato CSV from Hugging Face, then stream into SQLite.
+ */
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -27,6 +30,7 @@ export interface IngestResult {
   usedCache: boolean;
 }
 
+/** [1] Return cached `data/cache/zomato.csv` if present, or download it from Hugging Face. */
 async function ensureDatasetCsv(options: {
   cacheDir: string;
   datasetUrl: string;
@@ -67,6 +71,7 @@ async function ensureDatasetCsv(options: {
   }
 }
 
+/** [2] Stream-parse the CSV file into raw Zomato row objects using `csv-parse`. */
 async function readCsvRows(csvPath: string): Promise<RawZomatoRow[]> {
   const rows: RawZomatoRow[] = [];
   const parser = fs.createReadStream(csvPath, { encoding: "utf8" }).pipe(
@@ -85,6 +90,7 @@ async function readCsvRows(csvPath: string): Promise<RawZomatoRow[]> {
   return rows;
 }
 
+/** [3] Compute a short SHA-256 checksum prefix to version the ingested dataset. */
 async function computeFileChecksumPrefix(filePath: string): Promise<string> {
   const hash = crypto.createHash("sha256");
   for await (const chunk of fs.createReadStream(filePath)) {
@@ -94,7 +100,7 @@ async function computeFileChecksumPrefix(filePath: string): Promise<string> {
 }
 
 /**
- * Downloads (or reads cached) Zomato CSV, cleans and deduplicates rows,
+ * [4] Downloads (or reads cached) Zomato CSV, cleans and deduplicates rows,
  * and atomically writes the SQLite + FTS5 catalog database.
  */
 export async function ingestDataset(options: IngestOptions): Promise<IngestResult> {

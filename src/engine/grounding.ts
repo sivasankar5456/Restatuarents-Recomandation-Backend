@@ -1,3 +1,6 @@
+/**
+ * Pipeline Step 6 (Grounding) — Validate Groq IDs, hydrate real SQLite facts, and handle fallback.
+ */
 import {
   LLMRecommendationResponseSchema,
   type RecommendationItem,
@@ -22,7 +25,7 @@ export interface GroundingResult {
 }
 
 /**
- * Removes optional markdown code fences (```json ... ```) around JSON text.
+ * [1] Removes optional markdown code fences (```json ... ```) around JSON text.
  */
 export function stripMarkdownJsonFences(rawText: string): string {
   const trimmed = rawText.trim();
@@ -31,7 +34,7 @@ export function stripMarkdownJsonFences(rawText: string): string {
 }
 
 /**
- * Generates grounded tags from canonical restaurant attributes for deterministic fallback items.
+ * [2] Generates grounded tags from canonical restaurant attributes for deterministic fallback items.
  */
 export function buildFallbackFitTags(
   record: RestaurantRecord,
@@ -58,7 +61,7 @@ export function buildFallbackFitTags(
 }
 
 /**
- * Generates a factual template explanation using only canonical DB fields.
+ * [3] Generates a factual template explanation using only canonical DB fields.
  */
 export function buildDeterministicExplanation(
   record: RestaurantRecord,
@@ -88,6 +91,7 @@ export function buildDeterministicExplanation(
   return `${record.name} in ${record.location} serves ${cuisinesText}, ${ratingText} at ${costText}${extraClause}.`;
 }
 
+/** [4] Build a fallback summary banner noting applied filter relaxations if any. */
 function buildDeterministicSummary(
   items: readonly RecommendationItem[],
   request: RecommendationRequest,
@@ -107,6 +111,7 @@ function buildDeterministicSummary(
   return `Showing ${items.length} grounded restaurant recommendation${items.length === 1 ? "" : "s"} in ${area}${topPick ? `, led by ${topPick.name}` : ""}.${relaxationNote}`;
 }
 
+/** [5] Merge verified SQLite facts (rating, cost, address, url) with LLM tags & explanation. */
 function hydrateItem(
   canonical: RestaurantRecord,
   rank: number,
@@ -135,7 +140,7 @@ function hydrateItem(
 }
 
 /**
- * Validates LLM recommendations against the candidate allowlist, deduplicates IDs,
+ * [6] Validates LLM recommendations against the candidate allowlist, deduplicates IDs,
  * hydrates all canonical facts from DB records, and deterministically backfills/falls back if needed.
  */
 export function groundAndHydrateRecommendations(input: GroundingInput): GroundingResult {

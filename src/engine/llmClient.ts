@@ -1,3 +1,6 @@
+/**
+ * Pipeline Step 5 (Groq Call) — Send prompts to Groq API in JSON mode with timeout & 1 retry.
+ */
 import Groq from "groq-sdk";
 import type { AppConfig } from "../config.js";
 
@@ -25,6 +28,7 @@ export interface LLMClient {
   generateRecommendations(input: LLMGenerateRequest): Promise<LLMGenerateResult>;
 }
 
+/** [1] Check if an error is transient (429 rate limit, 5xx, or network timeout) and safe to retry. */
 function isRetryableStatus(error: unknown): boolean {
   if (typeof error !== "object" || error === null) return false;
   const status = (error as { status?: unknown }).status;
@@ -35,12 +39,13 @@ function isRetryableStatus(error: unknown): boolean {
   return code === "ECONNRESET" || code === "ETIMEDOUT" || code === "APIConnectionError";
 }
 
+/** [2] Simple async delay used before retrying a transient Groq failure. */
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
- * Groq API adapter using groq-sdk with JSON object mode, timeout enforcement, and single retry.
+ * [3] Groq API adapter using groq-sdk with JSON object mode, timeout enforcement, and single retry.
  */
 export class GroqLLMClient implements LLMClient {
   private readonly client: Groq;
@@ -66,6 +71,7 @@ export class GroqLLMClient implements LLMClient {
       });
   }
 
+  /** [3.1] Call `chat.completions.create()` (1 call normally, max 2 on transient error retry). */
   async generateRecommendations(input: LLMGenerateRequest): Promise<LLMGenerateResult> {
     const startedAt = Date.now();
     const timeoutMs = input.timeoutMs ?? this.defaultTimeoutMs;
@@ -124,7 +130,7 @@ export class GroqLLMClient implements LLMClient {
 }
 
 /**
- * Creates the configured LLM client or returns null when no valid API key is present.
+ * [4] Creates the configured LLM client or returns null when no valid API key is present.
  */
 export function createLLMClient(config: AppConfig): LLMClient | null {
   if (!config.llmConfigured || config.llmProvider === "mock" || !config.llmApiKey) {

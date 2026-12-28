@@ -1,3 +1,6 @@
+/**
+ * Pipeline Step 2 (SQLite Query) — Location resolver, FTS5 search, and 4-level relaxation ladder.
+ */
 import type Database from "better-sqlite3";
 import { BUDGET_THRESHOLDS, PIPELINE_CONSTANTS } from "../config.js";
 import type {
@@ -68,6 +71,7 @@ const CITY_WIDE_ALIASES = new Set(["", "bangalore", "bengaluru", "all", "all ban
 
 const FTS_STOPWORDS = new Set(["and", "or", "not", "near"]);
 
+/** [1] Safely parse JSON string arrays (`cuisines`, `rest_types`, `dish_liked`) stored in SQLite. */
 function parseJsonArray(raw: string | null): string[] {
   if (!raw) return [];
   try {
@@ -78,6 +82,7 @@ function parseJsonArray(raw: string | null): string[] {
   }
 }
 
+/** [2] Convert a raw SQLite row into a typed `RestaurantRecord`. */
 function mapRowToRecord(row: RawRestaurantRow): RestaurantRecord {
   const tier =
     row.budget_tier === "low" || row.budget_tier === "medium" || row.budget_tier === "high"
@@ -109,7 +114,7 @@ function mapRowToRecord(row: RawRestaurantRow): RestaurantRecord {
 }
 
 /**
- * Extracts sanitized tokens for SQLite FTS5 MATCH queries (prevents syntax errors on symbols/operators).
+ * [3] Extracts sanitized tokens for SQLite FTS5 MATCH queries (prevents syntax errors on symbols/operators).
  */
 export function buildSafeFtsQuery(rawPreferences: string): string | null {
   const matches = rawPreferences.match(/[\p{L}\p{N}]+/gu);
@@ -129,6 +134,7 @@ export function buildSafeFtsQuery(rawPreferences: string): string | null {
   return tokens.length > 0 ? tokens.join(" OR ") : null;
 }
 
+/** [4] Convert budget tier (`low`/`medium`/`high`/`any`) into strict INR cost bounds. */
 function budgetToCostBounds(budget: BudgetFilter): {
   minCost: number | null;
   maxCost: number | null;
@@ -145,6 +151,7 @@ function budgetToCostBounds(budget: BudgetFilter): {
   }
 }
 
+/** [5] Widen budget bounds by one tier / +25% for Relaxation Level 2. */
 function expandBudgetBounds(budget: BudgetFilter): {
   minCost: number | null;
   maxCost: number | null;
@@ -175,7 +182,7 @@ function expandBudgetBounds(budget: BudgetFilter): {
 }
 
 /**
- * Provides structured filtering, geographic resolution, relaxation cascade,
+ * [6] Provides structured filtering, geographic resolution, relaxation cascade,
  * FTS5 search, and metadata queries over the SQLite restaurant catalog.
  */
 export class RestaurantRepository {
@@ -188,6 +195,7 @@ export class RestaurantRepository {
     this.db = db;
   }
 
+  /** [6.1] Lazy-cache distinct locations, city zones, and location->zone mappings in memory. */
   private ensureLocationIndex(): {
     locations: Array<{ name: string; count: number }>;
     zones: string[];
@@ -239,6 +247,7 @@ export class RestaurantRepository {
     };
   }
 
+  /** [6.2] Return total restaurant count & dataset version for `/health`. */
   getHealthStats(): { restaurantCount: number; datasetVersion: string | null } {
     const countRow = this.db.prepare("SELECT COUNT(*) as cnt FROM restaurants").get() as {
       cnt: number;
@@ -253,6 +262,7 @@ export class RestaurantRepository {
     };
   }
 
+  /** [6.3] Return sorted locations, city zones, cuisines, and budget tiers for `/api/v1/metadata`. */
   getMetadata(): MetadataResponse {
     const { locations, zones } = this.ensureLocationIndex();
 
@@ -280,6 +290,7 @@ export class RestaurantRepository {
     };
   }
 
+  /** [6.4] Match input area: city-wide -> exact -> prefix/substring -> city_zone -> unsupported. */
   resolveLocation(rawInput: string): LocationResolution {
     const trimmed = rawInput.trim();
     const normalized = trimmed.toLowerCase();
@@ -352,6 +363,7 @@ export class RestaurantRepository {
     };
   }
 
+  /** [6.5] Query `restaurants_fts` via BM25 to score preference keyword matches. */
   searchFtsMatches(rawPreferences: string): Map<string, number> {
     const ftsQuery = buildSafeFtsQuery(rawPreferences);
     const scoreMap = new Map<string, number>();
@@ -371,6 +383,7 @@ export class RestaurantRepository {
     return scoreMap;
   }
 
+  /** [6.6] Run parameterized SQL `WHERE` query ordered by `quality_score DESC, votes DESC`. */
   private queryWithConstraints(constraints: QueryConstraints): RestaurantRecord[] {
     const clauses: string[] = [];
     const params: Array<string | number> = [];
@@ -434,8 +447,9 @@ export class RestaurantRepository {
   }
 
   /**
-   * Executes strict filtering followed by a 4-level controlled relaxation ladder
+   * [6.7] Executes strict filtering followed by a 4-level controlled relaxation ladder
    * whenever fewer than minCandidates results match.
+   * (L1: rating -0.3 -> L2: widen budget -> L3: widen to city_zone -> L4: no_matches)
    */
   findCandidates(
     request: RecommendationRequest,
@@ -561,6 +575,7 @@ export class RestaurantRepository {
     };
   }
 
+  /** [6.8] Fetch canonical DB rows by exact IDs (used in grounding to prevent LLM hallucinations). */
   getByIds(ids: readonly string[]): Map<string, RestaurantRecord> {
     const map = new Map<string, RestaurantRecord>();
     if (ids.length === 0) return map;

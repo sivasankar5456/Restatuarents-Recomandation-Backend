@@ -1,3 +1,6 @@
+/**
+ * Observability — Secret-redacting Pino logger and in-memory request/token/latency metrics.
+ */
 import pino, { type DestinationStream, type Logger } from "pino";
 import type { AppConfig } from "../config.js";
 
@@ -52,7 +55,7 @@ const REDACT_PATHS = [
 ];
 
 /**
- * Creates a Pino JSON logger with secret redaction enabled.
+ * [1] Creates a Pino JSON logger with secret redaction enabled.
  */
 export function createDefaultLogger(
   logLevel: AppConfig["logLevel"] = "info",
@@ -69,7 +72,7 @@ export function createDefaultLogger(
 }
 
 /**
- * Tracks lightweight in-memory operational counters and stage latency averages.
+ * [2] Tracks lightweight in-memory operational counters and stage latency averages.
  */
 export class MetricsTracker {
   private readonly startedAt = Date.now();
@@ -87,6 +90,7 @@ export class MetricsTracker {
   private sumLlmMs = 0;
   private sumTotalMs = 0;
 
+  /** [2.1] Record counters, token usage, and stage timings after each recommendation request. */
   recordRecommendation(event: RecommendationTelemetryEvent): void {
     this.totalRequests += 1;
     if (event.cacheHit) this.cacheHits += 1;
@@ -104,10 +108,12 @@ export class MetricsTracker {
     this.sumTotalMs += event.totalMs;
   }
 
+  /** [2.2] Increment unhandled API error counter. */
   recordError(): void {
     this.errorCount += 1;
   }
 
+  /** [2.3] Return aggregated metrics snapshot served on `GET /metrics`. */
   getSnapshot(): TelemetrySnapshot {
     const count = this.totalRequests;
     const round2 = (value: number): number => Math.round(value * 100) / 100;

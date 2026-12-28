@@ -1,3 +1,6 @@
+/**
+ * Core Reference — Target user personas (P1-P5) guiding prompt reasoning and E2E QA.
+ */
 import type { RecommendationRequest } from "./schemas.js";
 
 export type PersonaId = "P1" | "P2" | "P3" | "P4" | "P5";
@@ -12,7 +15,7 @@ export interface UserPersona {
 }
 
 /**
- * Target user personas (P1-P5) guiding preference UX, LLM prompt reasoning, and E2E QA.
+ * [1] Target user personas (P1-P5) guiding preference UX, LLM prompt reasoning, and E2E QA.
  */
 export const TARGET_PERSONAS: readonly UserPersona[] = [
   {

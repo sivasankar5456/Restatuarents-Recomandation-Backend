@@ -1,3 +1,6 @@
+/**
+ * Core Config — Load & validate `.env` settings, budget thresholds, and pipeline constants.
+ */
 import dotenv from "dotenv";
 import path from "node:path";
 import { z } from "zod";
@@ -7,6 +10,7 @@ const BACKEND_ROOT = path.resolve(import.meta.dirname, "..");
 // Load only backend/.env so server secrets remain strictly isolated from frontend.
 dotenv.config({ path: path.resolve(BACKEND_ROOT, ".env"), quiet: true });
 
+/** [1] Resolve relative DB/cache paths from the backend root directory. */
 export function resolveBackendPath(targetPath: string): string {
   if (path.isAbsolute(targetPath)) return targetPath;
   return path.resolve(BACKEND_ROOT, targetPath);
@@ -68,7 +72,7 @@ export interface LoadConfigOptions {
 }
 
 /**
- * Loads and validates runtime configuration from environment variables.
+ * [2] Loads and validates runtime configuration from environment variables.
  * Missing or placeholder LLM keys degrade gracefully to deterministic fallback mode.
  */
 export function loadConfig(

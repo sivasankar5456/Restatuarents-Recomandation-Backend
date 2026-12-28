@@ -1,3 +1,6 @@
+/**
+ * ETL Step 2 — Clean and normalize messy raw CSV fields (ratings, cost, lists, review snippets).
+ */
 import { BUDGET_THRESHOLDS, PIPELINE_CONSTANTS } from "../config.js";
 import type { BudgetTier } from "../models/schemas.js";
 
@@ -7,7 +10,7 @@ export interface ParsedRating {
 }
 
 /**
- * Cleans general text fields by normalizing whitespace and smart quotes.
+ * [1] Cleans general text fields by normalizing whitespace and smart quotes.
  */
 export function normalizeText(raw: string | null | undefined): string {
   if (!raw) return "";
@@ -20,7 +23,7 @@ export function normalizeText(raw: string | null | undefined): string {
 }
 
 /**
- * Produces a lowercase canonical string used inside deduplication keys.
+ * [2] Produces a lowercase canonical string used inside deduplication keys.
  */
 export function normalizeKeyPart(raw: string | null | undefined): string {
   return normalizeText(raw)
@@ -31,7 +34,7 @@ export function normalizeKeyPart(raw: string | null | undefined): string {
 }
 
 /**
- * Parses Zomato rating strings such as "4.1/5", "4.1 /5", "NEW", or "-".
+ * [3] Parses Zomato rating strings such as "4.1/5", "4.1 /5", "NEW", or "-".
  */
 export function parseRating(raw: string | null | undefined): ParsedRating {
   const cleaned = normalizeText(raw);
@@ -56,7 +59,7 @@ export function parseRating(raw: string | null | undefined): ParsedRating {
 }
 
 /**
- * Parses approximate cost for two people (e.g., "1,200" -> 1200).
+ * [4] Parses approximate cost for two people (e.g., "1,200" -> 1200).
  */
 export function parseCost(raw: string | null | undefined): number | null {
   const cleaned = normalizeText(raw).replace(/,/g, "");
@@ -70,7 +73,7 @@ export function parseCost(raw: string | null | undefined): number | null {
 }
 
 /**
- * Maps numeric cost for two into a configured budget tier.
+ * [5] Maps numeric cost for two into a configured budget tier.
  */
 export function deriveBudgetTier(costForTwo: number | null): BudgetTier | null {
   if (costForTwo === null || costForTwo <= 0) return null;
@@ -80,7 +83,7 @@ export function deriveBudgetTier(costForTwo: number | null): BudgetTier | null {
 }
 
 /**
- * Parses integer vote counts safely, defaulting to 0.
+ * [6] Parses integer vote counts safely, defaulting to 0.
  */
 export function parseVotes(raw: string | number | null | undefined): number {
   if (typeof raw === "number") {
@@ -93,7 +96,7 @@ export function parseVotes(raw: string | number | null | undefined): number {
 }
 
 /**
- * Parses "Yes"/"No" string flags into booleans.
+ * [7] Parses "Yes"/"No" string flags into booleans.
  */
 export function parseBoolean(raw: string | boolean | null | undefined): boolean {
   if (typeof raw === "boolean") return raw;
@@ -102,7 +105,7 @@ export function parseBoolean(raw: string | boolean | null | undefined): boolean 
 }
 
 /**
- * Splits comma-separated fields and deduplicates entries case-insensitively.
+ * [8] Splits comma-separated fields and deduplicates entries case-insensitively.
  */
 export function parseListField(raw: string | null | undefined): string[] {
   const cleaned = normalizeText(raw);
@@ -124,7 +127,7 @@ export function parseListField(raw: string | null | undefined): string[] {
 }
 
 /**
- * Strips query noise from Zomato URLs while keeping valid HTTP(S) links.
+ * [9] Strips query noise from Zomato URLs while keeping valid HTTP(S) links.
  */
 export function cleanUrl(raw: string | null | undefined): string | null {
   const cleaned = normalizeText(raw);
@@ -133,6 +136,7 @@ export function cleanUrl(raw: string | null | undefined): string | null {
   return base.startsWith("http://") || base.startsWith("https://") ? base : null;
 }
 
+/** [10] Strip escaped bytes/noise from a single raw review string. */
 function cleanSnippetText(rawBody: string): string {
   return rawBody
     .replace(/\\x[0-9a-fA-F]{2}/g, " ")
@@ -147,7 +151,7 @@ function cleanSnippetText(rawBody: string): string {
 }
 
 /**
- * Parses stringified Python tuple review lists safely without eval() and caps total length.
+ * [11] Parses stringified Python tuple review lists safely without eval() and caps total length.
  */
 export function extractReviewHighlights(
   raw: string | null | undefined,
@@ -190,7 +194,7 @@ export function extractReviewHighlights(
 }
 
 /**
- * Joins deduplicated review snippets without exceeding the character cap.
+ * [12] Joins deduplicated review snippets without exceeding the character cap.
  */
 export function capSnippets(snippets: readonly string[], maxChars: number): string | null {
   if (snippets.length === 0 || maxChars <= 0) return null;

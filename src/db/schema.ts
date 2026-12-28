@@ -1,3 +1,6 @@
+/**
+ * ETL Step 4 & DB Setup — Open SQLite, create tables/indexes/FTS5, and batch-insert catalog.
+ */
 import Database from "better-sqlite3";
 import type { RestaurantRecord } from "../models/schemas.js";
 
@@ -9,7 +12,7 @@ export interface IngestionMetadata {
 }
 
 /**
- * Opens a SQLite connection configured for fast reads and safe concurrent access.
+ * [1] Opens a SQLite connection configured for fast reads and safe concurrent access.
  */
 export function openDatabase(
   dbPath: string,
@@ -24,7 +27,7 @@ export function openDatabase(
 }
 
 /**
- * Creates canonical restaurant tables, B-tree indexes, FTS5 virtual table, and metadata table.
+ * [2] Creates canonical restaurant tables, B-tree indexes, FTS5 virtual table, and metadata table.
  */
 export function initializeSchema(db: Database.Database): void {
   db.exec(`
@@ -76,7 +79,7 @@ export function initializeSchema(db: Database.Database): void {
 }
 
 /**
- * Replaces catalog contents in a single transaction and rebuilds the FTS5 index.
+ * [3] Replaces catalog contents in a single transaction and rebuilds the FTS5 index.
  */
 export function replaceCatalog(
   db: Database.Database,

@@ -1,3 +1,6 @@
+/**
+ * ETL Step 3 — Merge ~51.7k duplicate Zomato rows into ~12.5k unique venues + Bayesian score.
+ */
 import crypto from "node:crypto";
 import { PIPELINE_CONSTANTS } from "../config.js";
 import type { RestaurantRecord } from "../models/schemas.js";
@@ -62,7 +65,7 @@ interface RestaurantAccumulator {
 }
 
 /**
- * Generates a deterministic canonical ID for a restaurant branch.
+ * [1] Generates a deterministic canonical ID for a restaurant branch.
  * Distinct addresses/locations remain separate so multi-branch chains never collide.
  */
 export function buildCanonicalRestaurantId(
@@ -78,6 +81,7 @@ export function buildCanonicalRestaurantId(
   return `rest_${hash.slice(0, 16)}`;
 }
 
+/** [2] Merge unique string values (cuisines, dishes, types) case-insensitively. */
 function addUniqueValues(target: string[], seen: Set<string>, values: readonly string[]): void {
   for (const val of values) {
     const key = val.toLowerCase();
@@ -87,6 +91,7 @@ function addUniqueValues(target: string[], seen: Set<string>, values: readonly s
   }
 }
 
+/** [3] Compute median cost across duplicate listings for the same venue. */
 function computeMedian(values: readonly number[]): number | null {
   if (values.length === 0) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -100,7 +105,7 @@ function computeMedian(values: readonly number[]): number | null {
 }
 
 /**
- * Computes Bayesian smoothed quality score: (v / (v + m)) * R + (m / (v + m)) * C.
+ * [4] Computes Bayesian smoothed quality score: (v / (v + m)) * R + (m / (v + m)) * C.
  * Unrated venues receive 0 so tiny/unrated entries do not outrank proven ones.
  */
 export function computeBayesianQualityScore(
@@ -117,7 +122,7 @@ export function computeBayesianQualityScore(
 }
 
 /**
- * Cleans and deduplicates raw Zomato CSV rows into canonical RestaurantRecord entries.
+ * [5] Cleans and deduplicates raw Zomato CSV rows into canonical RestaurantRecord entries.
  */
 export function deduplicateRestaurants(rows: Iterable<RawZomatoRow>): {
   records: RestaurantRecord[];
